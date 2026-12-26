@@ -27,6 +27,7 @@ import {
 } from '../types/qc';
 import {
   auditSavedNote,
+  getScopedActiveLocations,
   matchesPartScope,
   matchesSectionScope,
   normalizePartIds,
@@ -190,7 +191,7 @@ export const ValidationCatalogView: React.FC<ValidationCatalogViewProps> = ({
   const [testSection, setTestSection] = useState<string>(
     sections[0]?.name ?? ''
   );
-  const [testStage, setTestStage] = useState<StageType>(locations[0]?.name ?? 'Before');
+  const [testStage, setTestStage] = useState<StageType>(locations[0]?.name ?? '');
   const [testDisposition, setTestDisposition] =
     useState<DispositionType>('Rejected');
   const [testQty, setTestQty] = useState<string>('2');
@@ -1881,25 +1882,25 @@ export const ValidationCatalogView: React.FC<ValidationCatalogViewProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Location
+                    {getScopedActiveLocations(locations, testEntrySection).length > 0
+                      ? 'Location'
+                      : 'Location (Optional)'}
                   </label>
                   <select
                     value={testStage}
                     onChange={(e) => setTestStage(e.target.value as StageType)}
                     className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   >
-                    {locations.length > 0 ? (
-                      locations.map((loc) => (
-                        <option key={loc.id} value={loc.name}>
-                          {loc.name} ({loc.active ? 'Active' : 'Inactive'})
-                        </option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="Before">Before</option>
-                        <option value="After">After</option>
-                      </>
-                    )}
+                    <option value="">
+                      {getScopedActiveLocations(locations, testEntrySection).length > 0
+                        ? 'Select Location...'
+                        : 'No Location (Optional)'}
+                    </option>
+                    {locations.map((loc) => (
+                      <option key={loc.id} value={loc.name}>
+                        {loc.name} ({loc.active ? 'Active' : 'Inactive'})
+                      </option>
+                    ))}
                     <option value="Unregistered Location">Unregistered Location</option>
                   </select>
                 </div>

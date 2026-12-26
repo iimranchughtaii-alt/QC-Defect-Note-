@@ -613,7 +613,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
       const k = `${secName}__${n.modelId}__${n.partId}`;
       const rej = n.disposition === 'Rejected' ? n.affectedQty : 0;
       const rew = n.disposition === 'Rework' ? n.affectedQty : 0;
-      const locName = (n.stage ?? 'Before').trim() || 'Unspecified';
+      const locName = (n.stage ?? '').trim() || 'Unspecified';
 
       const cur = map.get(k);
       if (cur) {
@@ -717,7 +717,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
       { name: string; rejected: number; rework: number; total: number }
     >();
     for (const n of summary.filteredNotes) {
-      const stage = (n.stage ?? 'Before').trim() || 'Unspecified';
+      const stage = (n.stage ?? '').trim() || 'Unspecified';
       const cur = map.get(stage) ?? { name: stage, rejected: 0, rework: 0, total: 0 };
       if (n.disposition === 'Rejected') cur.rejected += n.affectedQty;
       else cur.rework += n.affectedQty;
@@ -1561,7 +1561,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                                   </span>
                                   <div className="tabular-nums text-slate-700">
                                     <span className="font-semibold text-blue-700">
-                                      {n.stage ?? 'Before'}
+                                      {n.stage?.trim() || '—'}
                                     </span>{' '}
                                     ·{' '}
                                     <span

@@ -36,11 +36,11 @@ import {
   SecuritySettings,
   StageType,
 } from '../types/qc';
-import { INITIAL_LOCATIONS } from '../data/seedData';
 import {
   DefectEntryDraft,
   filterDefectDescriptionsByPart,
   findDefectDescriptionMatch,
+  getScopedActiveLocations,
   matchesPartScope,
   matchesSectionScope,
   matchesStrictPartScope,
@@ -153,7 +153,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
   const [line, setLine] = useState<string>('');
   const [modelId, setModelId] = useState<string>('');
   const [partId, setPartId] = useState<string>('');
-  const [stage, setStage] = useState<StageType>('Before');
+  const [stage, setStage] = useState<StageType>('');
   const [disposition, setDisposition] = useState<DispositionType>('Rejected');
   const [affectedQty, setAffectedQty] = useState<string>('');
   const [dispositionReason, setDispositionReason] = useState<string>('');
@@ -328,9 +328,11 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
 
   const effectiveEntrySection = isSectionLocked ? activeSection.trim() : '';
 
-  const effectiveCatalogLocations = useMemo(
-    () => (locations.length > 0 ? locations : INITIAL_LOCATIONS),
-    [locations]
+  const effectiveCatalogLocations = locations;
+
+  const hasScopedActiveLocations = useMemo(
+    () => getScopedActiveLocations(locations, effectiveEntrySection).length > 0,
+    [locations, effectiveEntrySection]
   );
 
   const pickerAvailableSections = useMemo(() => {
@@ -576,10 +578,16 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
   }, [isLineEnabled, visibleLines, line]);
 
   useEffect(() => {
-    const activeScoped = effectiveCatalogLocations.filter(
-      (loc) => loc.active && matchesSectionScope(loc.sectionNames, effectiveEntrySection)
+    const activeScoped = getScopedActiveLocations(
+      effectiveCatalogLocations,
+      effectiveEntrySection
     );
-    if (activeScoped.length === 0) return;
+    if (activeScoped.length === 0) {
+      if (!showInactiveLocationsForTest && stage) {
+        setStage('');
+      }
+      return;
+    }
     if (!stage.trim()) {
       const beforeLoc = activeScoped.find((loc) => loc.name.toLowerCase() === 'before');
       setStage(beforeLoc?.name ?? activeScoped[0].name);
@@ -1252,7 +1260,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
 
     const codePrefix = normalizedCode ? `#${normalizedCode} · ` : '';
     const lineSegment = notesToSave[0]?.line ? `${notesToSave[0].line} · ` : '';
-    const summaryText = `${codePrefix}${lineSegment}${notesToSave.length} rows saved (${totalQtySaved} total qty) · ${stage} · ${disposition}`;
+    const summaryText = `${codePrefix}${lineSegment}${notesToSave.length} rows saved (${totalQtySaved} total qty) · ${stage ? `${stage} · ` : ''}${disposition}`;
     setSaveBanner(`Saved ${summaryText}`);
     onNotify?.(`${notesToSave.length} Entries Saved!`, summaryText, 'success');
     window.setTimeout(() => setSaveBanner(null), 5000);
@@ -1307,7 +1315,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
     setSubmittedAttempt(false);
     const codePrefix = normalizedCode ? `#${normalizedCode} · ` : '';
     const lineSegment = newNote.line ? `${newNote.line} · ` : '';
-    const summaryText = `${codePrefix}${lineSegment}${newNote.stage} · ${newNote.disposition} (${newNote.affectedQty} qty) · ${savedModelName}${savedPartName ? ` · ${savedPartName}` : ''} · ${newNote.responsibleSection}`;
+    const summaryText = `${codePrefix}${lineSegment}${newNote.stage ? `${newNote.stage} · ` : ''}${newNote.disposition} (${newNote.affectedQty} qty) · ${savedModelName}${savedPartName ? ` · ${savedPartName}` : ''} · ${newNote.responsibleSection}`;
     setSaveBanner(`Saved ${summaryText}`);
     onNotify?.('Entry Saved!', summaryText, 'success');
     window.setTimeout(() => setSaveBanner(null), 4000);
@@ -1394,7 +1402,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
         }
         if (isLineEnabled && filterLine !== 'ALL' && (n.line ?? '') !== filterLine) return false;
         if (filterModel !== 'ALL' && n.modelId !== filterModel) return false;
-        if (filterStage !== 'ALL' && (n.stage ?? 'Before') !== filterStage) return false;
+        if (filterStage !== 'ALL' && (n.stage ?? '').trim() !== filterStage) return false;
         if (filterDisposition !== 'ALL' && n.disposition !== filterDisposition) return false;
         if (filterSection !== 'ALL' && n.responsibleSection !== filterSection) return false;
         if (q) {
@@ -1406,7 +1414,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
             n.sectionName ?? '',
             n.line ?? '',
             n.responsibleSection,
-            n.stage ?? 'Before',
+            n.stage ?? '',
             n.disposition,
             n.dispositionReason,
             n.enteredByInspector ?? '',
@@ -1552,7 +1560,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
     setEditLine(note.line ?? '');
     setEditModelId(note.modelId);
     setEditPartId(note.partId);
-    setEditStage(note.stage ?? 'Before');
+    setEditStage(note.stage ?? '');
     setEditDisposition(note.disposition);
     setEditQty(String(note.affectedQty));
     setEditReason(note.dispositionReason);
@@ -1805,7 +1813,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
     const editCodePrefix = normalizedEditCode ? `#${normalizedEditCode} · ` : '';
     onNotify?.(
       'Entry Updated!',
-      `${editCodePrefix}${isLineEnabled && editLine.trim() ? `${editLine.trim()} · ` : ''}${editStage} · ${editDisposition} (${editQty} qty) · ${updatedModelName} · ${editSection.trim()}`,
+      `${editCodePrefix}${isLineEnabled && editLine.trim() ? `${editLine.trim()} · ` : ''}${editStage ? `${editStage} · ` : ''}${editDisposition} (${editQty} qty) · ${updatedModelName} · ${editSection.trim()}`,
       'success'
     );
     setSelectedNote(null);
@@ -1937,7 +1945,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
                     {p?.name ?? n.partId}
                   </td>
                   <td className="px-4 py-3 align-top text-xs font-semibold text-blue-700 whitespace-nowrap">
-                    {n.stage ?? 'Before'}
+                    {n.stage?.trim() || '—'}
                   </td>
                   <td className="px-4 py-3 align-top whitespace-nowrap">
                     <span className={`text-xs ${getDispositionTextColor(n.disposition)}`}>
@@ -2042,7 +2050,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
                   ) : null}
                 </div>
                 <span className="font-semibold text-blue-700">
-                  {n.stage ?? 'Before'}
+                  {n.stage?.trim() || '—'}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2 text-xs">
@@ -2362,60 +2370,62 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
                 </div>
 
                 {/* Location */}
-                <div className="flex flex-col bg-white">
-                  <div className="border-b border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                    Location
-                  </div>
-                  {visibleLocations.length > 0 && visibleLocations.length <= 4 ? (
-                    <div
-                      className={`grid flex-1 gap-1 p-1 ${
-                        visibleLocations.length === 1
-                          ? 'grid-cols-1'
-                          : visibleLocations.length === 3
-                            ? 'grid-cols-3'
-                            : 'grid-cols-2'
-                      }`}
-                    >
-                      {visibleLocations.map((loc) => {
-                        const isSelected = stage.trim().toLowerCase() === loc.name.toLowerCase();
-                        return (
-                          <button
-                            key={loc.id}
-                            type="button"
-                            onClick={() => setStage(loc.name)}
-                            className={`min-h-[36px] truncate rounded px-1.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'bg-[#0b1f3b] text-white'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            {loc.name}
-                          </button>
-                        );
-                      })}
+                {(hasScopedActiveLocations || showInactiveLocationsForTest) && (
+                  <div className="flex flex-col bg-white">
+                    <div className="border-b border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                      Location
                     </div>
-                  ) : (
-                    <div className="flex flex-1 items-center p-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveMultiRowIndex(null);
-                          setPickerSearchQuery('');
-                          setPickerSectionFilter('ALL');
-                          setSearchPickerMode('location');
-                        }}
-                        className={`flex min-h-[36px] w-full items-center justify-between gap-1.5 rounded px-2.5 py-1 text-left text-xs transition-colors cursor-pointer ${
-                          stage
-                            ? 'bg-blue-50/70 font-semibold text-slate-900 hover:bg-blue-100/70'
-                            : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                    {visibleLocations.length > 0 && visibleLocations.length <= 4 ? (
+                      <div
+                        className={`grid flex-1 gap-1 p-1 ${
+                          visibleLocations.length === 1
+                            ? 'grid-cols-1'
+                            : visibleLocations.length === 3
+                              ? 'grid-cols-3'
+                              : 'grid-cols-2'
                         }`}
                       >
-                        <span className="truncate">{stage || 'Select Location...'}</span>
-                        <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      </button>
-                    </div>
-                  )}
-                </div>
+                        {visibleLocations.map((loc) => {
+                          const isSelected = stage.trim().toLowerCase() === loc.name.toLowerCase();
+                          return (
+                            <button
+                              key={loc.id}
+                              type="button"
+                              onClick={() => setStage(loc.name)}
+                              className={`min-h-[36px] truncate rounded px-1.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#0b1f3b] text-white'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {loc.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-1 items-center p-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveMultiRowIndex(null);
+                            setPickerSearchQuery('');
+                            setPickerSectionFilter('ALL');
+                            setSearchPickerMode('location');
+                          }}
+                          className={`flex min-h-[36px] w-full items-center justify-between gap-1.5 rounded px-2.5 py-1 text-left text-xs transition-colors cursor-pointer ${
+                            stage
+                              ? 'bg-blue-50/70 font-semibold text-slate-900 hover:bg-blue-100/70'
+                              : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                          }`}
+                        >
+                          <span className="truncate">{stage || 'Select Location...'}</span>
+                          <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Line */}
                 {isLineEnabled && (
@@ -3190,7 +3200,7 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
                     Serial #{autoDefectCode} · {inspectionDate} ·{' '}
                     {isLineEnabled && line ? `${line} · ` : ''}
                     {validMultiRowCount} {validMultiRowCount === 1 ? 'row' : 'rows'} ready ·{' '}
-                    {stage} · {disposition}
+                    {stage ? `${stage} · ` : ''}{disposition}
                   </span>
                 </div>
               ) : multiSubmittedAttempt && activeMultiRowCount === 0 ? (
@@ -3721,59 +3731,65 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
 
               {/* Location & Status */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <span className="block text-xs font-semibold text-slate-800">Location</span>
-                  {visibleLocations.length > 0 && visibleLocations.length <= 4 ? (
-                    <div
-                      className={`mt-1.5 grid gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 ${
-                        visibleLocations.length === 1
-                          ? 'grid-cols-1'
-                          : visibleLocations.length === 3
-                            ? 'grid-cols-3'
-                            : 'grid-cols-2'
-                      }`}
-                    >
-                      {visibleLocations.map((loc) => {
-                        const isSelected = stage.trim().toLowerCase() === loc.name.toLowerCase();
-                        return (
-                          <button
-                            key={loc.id}
-                            type="button"
-                            onClick={() => setStage(loc.name)}
-                            className={`inline-flex min-h-[42px] items-center justify-center truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'bg-[#0b1f3b] text-white shadow-xs'
-                                : 'text-slate-700 hover:text-slate-900'
-                            }`}
-                          >
-                            {loc.name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveMultiRowIndex(null);
-                        setPickerSearchQuery('');
-                        setPickerSectionFilter('ALL');
-                        setSearchPickerMode('location');
-                      }}
-                      className={`mt-1.5 flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors cursor-pointer ${
-                        stage
-                          ? 'border-blue-200 bg-blue-50/40 font-semibold text-slate-900 hover:border-blue-300'
-                          : 'border-slate-300 bg-white text-slate-400 hover:border-slate-400'
-                      }`}
-                    >
-                      <span className="truncate">{stage || 'Select Location...'}</span>
-                      <Search className="h-4 w-4 shrink-0 text-slate-400" />
-                    </button>
-                  )}
-                  {renderFieldError('stage', true)}
-                </div>
+                {(hasScopedActiveLocations || showInactiveLocationsForTest) && (
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-800">Location</span>
+                    {visibleLocations.length > 0 && visibleLocations.length <= 4 ? (
+                      <div
+                        className={`mt-1.5 grid gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 ${
+                          visibleLocations.length === 1
+                            ? 'grid-cols-1'
+                            : visibleLocations.length === 3
+                              ? 'grid-cols-3'
+                              : 'grid-cols-2'
+                        }`}
+                      >
+                        {visibleLocations.map((loc) => {
+                          const isSelected = stage.trim().toLowerCase() === loc.name.toLowerCase();
+                          return (
+                            <button
+                              key={loc.id}
+                              type="button"
+                              onClick={() => setStage(loc.name)}
+                              className={`inline-flex min-h-[42px] items-center justify-center truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#0b1f3b] text-white shadow-xs'
+                                  : 'text-slate-700 hover:text-slate-900'
+                              }`}
+                            >
+                              {loc.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveMultiRowIndex(null);
+                          setPickerSearchQuery('');
+                          setPickerSectionFilter('ALL');
+                          setSearchPickerMode('location');
+                        }}
+                        className={`mt-1.5 flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                          stage
+                            ? 'border-blue-200 bg-blue-50/40 font-semibold text-slate-900 hover:border-blue-300'
+                            : 'border-slate-300 bg-white text-slate-400 hover:border-slate-400'
+                        }`}
+                      >
+                        <span className="truncate">{stage || 'Select Location...'}</span>
+                        <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                      </button>
+                    )}
+                    {renderFieldError('stage', true)}
+                  </div>
+                )}
 
-                <div>
+                <div
+                  className={
+                    hasScopedActiveLocations || showInactiveLocationsForTest ? '' : 'sm:col-span-2'
+                  }
+                >
                   <span className="block text-xs font-semibold text-slate-800">Status</span>
                   <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
                     <button
@@ -4569,7 +4585,9 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Location
+                    {getScopedActiveLocations(locations, editSectionName.trim()).length > 0
+                      ? 'Location'
+                      : 'Location (Optional)'}
                   </label>
                   <select
                     value={editStage}
@@ -4579,7 +4597,11 @@ export const DefectNotesView: React.FC<DefectNotesViewProps> = ({
                     }}
                     className="mt-1.5 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   >
-                    <option value="">Select Location...</option>
+                    <option value="">
+                      {getScopedActiveLocations(locations, editSectionName.trim()).length > 0
+                        ? 'Select Location...'
+                        : 'No Location (Optional)'}
+                    </option>
                     {editCompatibleLocations.map((loc) => (
                       <option key={loc.id} value={loc.name}>
                         {loc.name}

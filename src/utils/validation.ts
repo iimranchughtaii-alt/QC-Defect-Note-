@@ -52,6 +52,15 @@ export function matchesSectionScope(
   return cleaned.some((s) => s.toLowerCase() === sec);
 }
 
+export function getScopedActiveLocations(
+  locations: LocationSpec[],
+  entrySection?: string
+): LocationSpec[] {
+  return locations.filter(
+    (loc) => loc.active && matchesSectionScope(loc.sectionNames, entrySection)
+  );
+}
+
 export function sectionsOverlap(
   a: string[] | undefined,
   b: string[] | undefined
@@ -416,12 +425,19 @@ export function validateDefectEntry(
     }
   }
 
-  // 5. Location Validation
+  // 5. Location Validation (Section-scoped: skip/optional when no active locations are set for this section)
   const trimmedStage = (draft.stage ?? '').trim();
-  if (locations.length > 0) {
-    const matchedLocation = locations.find(
-      (loc) => loc.name.trim().toLowerCase() === trimmedStage.toLowerCase()
-    );
+  const scopedActiveLocations = getScopedActiveLocations(locations, draft.entrySection);
+  if (scopedActiveLocations.length > 0) {
+    const matchedLocation =
+      locations.find(
+        (loc) =>
+          loc.name.trim().toLowerCase() === trimmedStage.toLowerCase() &&
+          matchesSectionScope(loc.sectionNames, draft.entrySection)
+      ) ??
+      locations.find(
+        (loc) => loc.name.trim().toLowerCase() === trimmedStage.toLowerCase()
+      );
     if (!trimmedStage) {
       issues.push({
         field: 'stage',
@@ -454,13 +470,6 @@ export function validateDefectEntry(
         message: `Location "${matchedLocation.name}" belongs to ${normalizeSectionNames(matchedLocation.sectionNames).join(', ')}, not "${draft.entrySection.trim()}".`,
       });
     }
-  } else if (trimmedStage !== 'Before' && trimmedStage !== 'After') {
-    issues.push({
-      field: 'stage',
-      level: 'error',
-      ruleName: 'Location Required',
-      message: 'Select Location (Before or After).',
-    });
   }
 
   // 6. Quantity Check
@@ -563,7 +572,7 @@ export function auditSavedNote(
       ...(lineEnabled && note.line !== undefined ? { line: note.line } : {}),
       modelId: note.modelId,
       partId: note.partId,
-      stage: note.stage ?? 'Before',
+      stage: note.stage ?? '',
       disposition: note.disposition,
       affectedQty: note.affectedQty,
       dispositionReason: note.dispositionReason,

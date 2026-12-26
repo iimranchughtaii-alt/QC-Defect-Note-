@@ -208,7 +208,7 @@ service cloud.firestore {
         data.line is string && data.line.size() <= 80 &&
         isValidId(data.modelId) &&
         isValidId(data.partId) &&
-        data.stage is string && data.stage.size() >= 1 && data.stage.size() <= 80 &&
+        data.stage is string && data.stage.size() <= 80 &&
         data.disposition in ['Rejected', 'Rework'] &&
         data.affectedQty is int && data.affectedQty >= 1 && data.affectedQty <= 1000000 &&
         data.dispositionReason is string && data.dispositionReason.size() >= 2 && data.dispositionReason.size() <= 500 &&
@@ -320,7 +320,7 @@ service cloud.firestore {
         p.line is string && p.line.size() <= 80 &&
         isValidId(p.modelId) &&
         isValidId(p.partId) &&
-        p.stage is string && p.stage.size() >= 1 && p.stage.size() <= 80 &&
+        p.stage is string && p.stage.size() <= 80 &&
         p.disposition in ['Rejected', 'Rework'] &&
         p.affectedQty is int && p.affectedQty >= 1 && p.affectedQty <= 1000000 &&
         p.dispositionReason is string && p.dispositionReason.size() >= 2 && p.dispositionReason.size() <= 500 &&

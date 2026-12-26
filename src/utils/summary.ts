@@ -85,7 +85,7 @@ export function filterDefectNotes(notes: DefectNote[], filter: SummaryFilter): D
     if (filter.line !== 'ALL' && (n.line ?? '') !== filter.line) return false;
     if (filter.modelId !== 'ALL' && n.modelId !== filter.modelId) return false;
     if (filter.partId !== 'ALL' && n.partId !== filter.partId) return false;
-    if (filter.stage !== 'ALL' && (n.stage ?? 'Before') !== filter.stage) return false;
+    if (filter.stage !== 'ALL' && (n.stage ?? '').trim() !== filter.stage) return false;
     if (filter.disposition !== 'ALL' && n.disposition !== filter.disposition) return false;
     if (
       filter.responsibleSection !== 'ALL' &&
@@ -342,7 +342,7 @@ export function generateQCSummary(
           const lineLabel = showLineColumn && n.line?.trim() ? ` | ${n.line.trim()}` : '';
           const codeLabel = n.defectCode ? `#${n.defectCode} | ` : '';
           lines.push(
-            `     - ${codeLabel}${formatDisplayDate(n.inspectionDate)}${secLabel ? ` | ${secLabel}` : ''}${lineLabel} | ${n.stage ?? 'Before'} | ${n.disposition} Qty ${n.affectedQty} | Section: ${n.responsibleSection} | Defect: ${n.dispositionReason}`
+            `     - ${codeLabel}${formatDisplayDate(n.inspectionDate)}${secLabel ? ` | ${secLabel}` : ''}${lineLabel}${n.stage?.trim() ? ` | ${n.stage.trim()}` : ''} | ${n.disposition} Qty ${n.affectedQty} | Section: ${n.responsibleSection} | Defect: ${n.dispositionReason}`
           );
         }
       }
@@ -441,7 +441,7 @@ export function exportNotesToCsv(
       p?.name ?? n.partId,
       n.dispositionReason,
       n.affectedQty,
-      n.stage ?? 'Before',
+      n.stage?.trim() || '—',
       n.responsibleSection,
       n.disposition,
     ];
@@ -795,7 +795,7 @@ export async function exportSummaryToExcel(
       p?.name ?? n.partId,
       n.dispositionReason,
       n.affectedQty,
-      n.stage ?? 'Before',
+      n.stage?.trim() || '—',
       n.responsibleSection,
       n.disposition,
     ];
