@@ -1,11 +1,21 @@
-<div align="center">
+# Royal Fan QC — Defect Note Database
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+React + TypeScript + Vite quality-control application for Royal Fan Industry. The project includes Firebase Authentication/Firestore cloud workspaces, defect entry, summary reporting, model/part validation, PWA support, and Capacitor Android configuration.
 
-  <h1>Built with AI Studio</h2>
+## Run locally
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+```bash
+npm install
+npm run dev
+```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Verify before deployment
 
-</div>
+```bash
+npm run lint
+npm run build
+```
+
+See [UPGRADE_NOTES.md](./UPGRADE_NOTES.md) for the current upgrade scope, compatibility notes, security follow-up, and deployment checklist.
+
+**Important:** Keep Firebase credentials and private environment values out of source control. Admin accounts must be provisioned explicitly in Firebase Authentication.
