@@ -2,7 +2,14 @@
   "appId": "com.royalfan.defectnote.db",
   "appName": "Defect Note Database",
   "webDir": "dist",
+  "backgroundColor": "#f4f6f9",
   "server": {
     "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false,
+    "adjustMarginsForEdgeToEdge": "auto"
   }
 }

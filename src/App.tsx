@@ -3613,7 +3613,7 @@ export function App() {
         />
 
         {/* TOP HEADER (Mobile compact 56px + Desktop 64px) */}
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm md:h-16 md:px-8">
+        <header className="no-print safe-top safe-x sticky top-0 z-30 flex min-h-[3.5rem] items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm md:min-h-[4rem] md:px-8">
           <div className="flex min-w-0 items-center gap-2.5 text-sm">
             <img
               src={ROYAL_LOGO_SRC}
@@ -3988,7 +3988,7 @@ export function App() {
       {/* MOBILE / ANDROID BOTTOM THUMB NAVIGATION BAR */}
       <nav
         aria-label="Mobile navigation"
-        className={`no-print fixed bottom-0 left-0 right-0 z-40 grid h-16 ${
+        className={`no-print safe-bottom-nav safe-x fixed bottom-0 left-0 right-0 z-40 grid min-h-[4rem] ${
           !hasResolvedScope
             ? 'grid-cols-1'
             : canShowFloorEntry
